@@ -1,0 +1,111 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { Sidebar } from "@/components/layout/sidebar"
+import Link from "next/link"
+
+interface Asset {
+  id: number
+  asset_code: string
+  asset_name: string
+  category_name: string
+  purchase_date: string
+  purchase_amount: number
+  accumulated_depreciation: number
+  book_value: number
+  status: string
+}
+
+export default function AssetsPage() {
+  const [assets, setAssets] = useState<Asset[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    fetchAssets()
+  }, [])
+
+  const fetchAssets = async () => {
+    try {
+      const response = await fetch("/api/fa/assets")
+      if (response.ok) {
+        const data = await response.json()
+        setAssets(data.assets)
+      }
+    } catch (error) {
+      console.error("Error fetching assets:", error)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center min-h-screen">Loading...</div>
+  }
+
+  return (
+    <div className="flex">
+      <Sidebar userRole="manager" />
+      <main className="flex-1 p-8 bg-slate-50">
+        <div className="flex justify-between items-center mb-8">
+          <div>
+            <h1 className="text-4xl font-bold text-slate-900">Fixed Assets</h1>
+            <p className="text-slate-600 mt-1">Manage your company assets</p>
+          </div>
+          <Link
+            href="/fa/assets/create"
+            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-semibold transition"
+          >
+            New Asset
+          </Link>
+        </div>
+
+        <div className="bg-white rounded-lg shadow overflow-hidden">
+          <table className="w-full">
+            <thead className="bg-slate-100 border-b-2 border-slate-300">
+              <tr>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Code</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Asset Name</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Category</th>
+                <th className="px-6 py-3 text-left text-sm font-semibold text-slate-900">Purchase Date</th>
+                <th className="px-6 py-3 text-right text-sm font-semibold text-slate-900">Cost</th>
+                <th className="px-6 py-3 text-right text-sm font-semibold text-slate-900">Accumulated Dep.</th>
+                <th className="px-6 py-3 text-right text-sm font-semibold text-slate-900">Book Value</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {assets.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-6 py-8 text-center text-slate-500">
+                    No assets found
+                  </td>
+                </tr>
+              ) : (
+                assets.map((asset) => (
+                  <tr key={asset.id} className="hover:bg-slate-50 transition">
+                    <td className="px-6 py-4 font-mono text-sm font-semibold text-blue-600">
+                      <Link href={`/fa/assets/${asset.id}`}>{asset.asset_code}</Link>
+                    </td>
+                    <td className="px-6 py-4 text-sm text-slate-900">{asset.asset_name}</td>
+                    <td className="px-6 py-4 text-sm text-slate-600">{asset.category_name}</td>
+                    <td className="px-6 py-4 text-sm text-slate-600">
+                      {new Date(asset.purchase_date).toLocaleDateString()}
+                    </td>
+                    <td className="px-6 py-4 text-right text-sm font-semibold text-slate-900">
+                      ${Number(asset.purchase_amount || 0).toFixed(2)}
+                    </td>
+                    <td className="px-6 py-4 text-right text-sm font-semibold text-orange-600">
+                      ${Number(asset.accumulated_depreciation || 0).toFixed(2)}
+                    </td>
+                    <td className="px-6 py-4 text-right text-sm font-semibold text-green-600">
+                      ${Number(asset.book_value || 0).toFixed(2)}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+  )
+}
